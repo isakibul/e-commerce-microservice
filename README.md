@@ -86,6 +86,8 @@ Customer user:  customer@example.com / Customer123!
 - [Project Overview](docs/PROJECT_OVERVIEW.md)
 - [API](docs/API.md)
 - [Architecture and complete system diagram](docs/ARCHITECTURE.md)
+- [System Workflow](docs/WORKFLOW.md)
+- [Entity Relationship Diagram](docs/ERD.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Operations](docs/OPERATIONS.md)
 - [Testing](docs/TESTING.md)
