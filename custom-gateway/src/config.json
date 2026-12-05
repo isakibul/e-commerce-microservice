@@ -16,11 +16,16 @@
         {
           "path": "/products/:id",
           "methods": ["get"],
-          "middleware": ["auth"]
+          "middleware": []
         },
         {
           "path": "/products/:id",
           "methods": ["put"],
+          "middleware": ["auth"]
+        },
+        {
+          "path": "/products/:id",
+          "methods": ["delete"],
           "middleware": ["auth"]
         }
       ]
@@ -87,12 +92,37 @@
           "path": "/auth/verify-token",
           "methods": ["post"],
           "middleware": []
+        },
+        {
+          "path": "/auth/forgot-password",
+          "methods": ["post"],
+          "middleware": []
+        },
+        {
+          "path": "/auth/reset-password",
+          "methods": ["post"],
+          "middleware": []
+        },
+        {
+          "path": "/auth/change-password",
+          "methods": ["post"],
+          "middleware": ["auth"]
         }
       ]
     },
     "user": {
       "url": "http://localhost:4004",
       "routes": [
+        {
+          "path": "/users/me",
+          "methods": ["post"],
+          "middleware": ["auth"]
+        },
+        {
+          "path": "/users/me",
+          "methods": ["get"],
+          "middleware": ["auth"]
+        },
         {
           "path": "/users",
           "methods": ["post"],
@@ -139,6 +169,21 @@
           "middleware": []
         },
         {
+          "path": "/cart/items/:productId",
+          "methods": ["patch"],
+          "middleware": []
+        },
+        {
+          "path": "/cart/items/:productId",
+          "methods": ["delete"],
+          "middleware": []
+        },
+        {
+          "path": "/cart",
+          "methods": ["delete"],
+          "middleware": []
+        },
+        {
           "path": "/cart/clear",
           "methods": ["get"],
           "middleware": []
@@ -151,6 +196,16 @@
         {
           "path": "/orders/checkout",
           "methods": ["post"],
+          "middleware": ["auth"]
+        },
+        {
+          "path": "/orders/:id/cancel",
+          "methods": ["patch"],
+          "middleware": ["auth"]
+        },
+        {
+          "path": "/orders/:id/status",
+          "methods": ["patch"],
           "middleware": ["auth"]
         },
         {

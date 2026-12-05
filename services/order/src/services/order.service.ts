@@ -61,3 +61,57 @@ export const getAuthorizedOrderById = async (
     order,
   };
 };
+
+export const cancelOrderById = async (
+  id: string,
+  user: AuthenticatedUser,
+) => {
+  const existing = await getAuthorizedOrderById(id, user);
+  if (existing.status !== "found") {
+    return existing;
+  }
+
+  if (existing.order.status !== "PENDING" && existing.order.status !== "CONFIRMED") {
+    return {
+      status: "invalid_state" as const,
+      message: `Cannot cancel order in ${existing.order.status} status`,
+    };
+  }
+
+  const order = await prisma.order.update({
+    where: { id },
+    data: { status: "CANCELLED" },
+    include: { orderItems: true },
+  });
+
+  return {
+    status: "cancelled" as const,
+    order,
+  };
+};
+
+export const updateOrderStatusById = async (
+  id: string,
+  status: "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED",
+  user: AuthenticatedUser,
+) => {
+  if (!isAdmin(user)) {
+    return { status: "forbidden" as const };
+  }
+
+  const existing = await prisma.order.findUnique({ where: { id } });
+  if (!existing) {
+    return { status: "not_found" as const };
+  }
+
+  const order = await prisma.order.update({
+    where: { id },
+    data: { status },
+    include: { orderItems: true },
+  });
+
+  return {
+    status: "updated" as const,
+    order,
+  };
+};

@@ -5,3 +5,7 @@ export const CartItemSchema = z.object({
   inventoryId: z.string().min(1),
   quantity: z.number().int().nonnegative(),
 });
+
+export const CartItemUpdateSchema = z.object({
+  quantity: z.number().int().nonnegative(),
+});

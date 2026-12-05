@@ -54,6 +54,20 @@ export const createUserProfileForAuthenticatedUser = async (
   });
 };
 
+export const getUserProfileForAuthenticatedUser = async (
+  authUser: AuthenticatedUser,
+) => {
+  const user = await prisma.user.findUnique({
+    where: { authUserId: authUser.id },
+  });
+
+  if (!user) {
+    return { status: "not_found" as const };
+  }
+
+  return { status: "found" as const, user };
+};
+
 export const updateUserRecord = async (
   id: string,
   input: UserUpdateInput,

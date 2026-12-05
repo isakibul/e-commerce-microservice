@@ -8,9 +8,15 @@ import {
   createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@ecommerce/shared";
+} from "@/shared";
 import { QUEUE_URL, SERVICE_NAME } from "@/config";
-import { addToCart, clearCart, getMyCart } from "@/controllers";
+import {
+  addToCart,
+  clearCart,
+  getMyCart,
+  removeCartItem,
+  updateCartItem,
+} from "@/controllers";
 import { pingRedis } from "@/lib/redis";
 import { internalOnly } from "@/middlewares/internalOnly";
 
@@ -68,6 +74,8 @@ export const createApp = () => {
 
   app.post("/cart/add-to-cart", addToCart);
   app.get("/cart/me", getMyCart);
+  app.patch("/cart/items/:productId", updateCartItem);
+  app.delete("/cart/items/:productId", removeCartItem);
   app.delete("/cart", clearCart);
   app.get("/cart/clear", clearCart);
 

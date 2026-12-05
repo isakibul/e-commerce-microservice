@@ -6,9 +6,15 @@ import {
   createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@ecommerce/shared";
+} from "@/shared";
 import { SERVICE_NAME } from "@/config";
-import { checkout, getOrderById, getOrders } from "@/controllers";
+import {
+  cancelOrder,
+  checkout,
+  getOrderById,
+  getOrders,
+  updateOrderStatus,
+} from "@/controllers";
 import { assertQueueConnection } from "@/lib/queue";
 import { prisma } from "@/lib/prisma";
 import { internalOnly } from "@/middlewares/internalOnly";
@@ -53,6 +59,8 @@ export const createApp = () => {
   app.use(internalOnly);
 
   app.post("/orders/checkout", checkout);
+  app.patch("/orders/:id/cancel", cancelOrder);
+  app.patch("/orders/:id/status", updateOrderStatus);
   app.get("/orders/:id", getOrderById);
   app.get("/orders", getOrders);
 

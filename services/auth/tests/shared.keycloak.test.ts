@@ -5,7 +5,7 @@ import {
   clearJwksCache,
   extractBearerToken,
   verifyKeycloakToken,
-} from "@ecommerce/shared";
+} from "@/shared";
 
 const base64Url = (value: Buffer | string) =>
   Buffer.from(value)

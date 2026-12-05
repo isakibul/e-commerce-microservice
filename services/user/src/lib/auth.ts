@@ -3,7 +3,7 @@ import {
   claimsToAuthenticatedUser,
   extractBearerToken,
   verifyKeycloakToken,
-} from "@ecommerce/shared";
+} from "@/shared";
 
 export type AuthenticatedUser = {
   id: string;

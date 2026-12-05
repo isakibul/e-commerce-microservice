@@ -1,4 +1,4 @@
-import { createLogger } from "@ecommerce/shared";
+import { createLogger } from "@/shared";
 import { createApp } from "@/app";
 import { PORT, SERVICE_NAME } from "@/config";
 
