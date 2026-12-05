@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import {
   assertProductionSecrets,
   parseInteger,
-} from "@ecommerce/shared";
+} from "@/shared";
 
 dotenv.config({ path: ".env" });
 

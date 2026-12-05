@@ -3,7 +3,7 @@ import {
   createErrorHandler,
   createRequestContext,
   notFoundHandler,
-} from "@ecommerce/shared";
+} from "@/shared";
 
 const createResponse = () => ({
   statusCode: 200,

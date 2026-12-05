@@ -9,6 +9,10 @@ export const OrderQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
 });
 
+export const OrderStatusUpdateSchema = z.object({
+  status: z.enum(["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"]),
+});
+
 export const CartItemSchema = z.object({
   productId: z.string(),
   inventoryId: z.string(),

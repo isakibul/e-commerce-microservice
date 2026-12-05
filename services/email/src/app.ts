@@ -6,7 +6,7 @@ import {
   createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@ecommerce/shared";
+} from "@/shared";
 import { SERVICE_NAME } from "@/config";
 import { getMails, sendEmail } from "@/controllers";
 import { assertRabbitConnection } from "@/lib/rabbitmq";

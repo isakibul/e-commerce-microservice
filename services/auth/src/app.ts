@@ -7,14 +7,17 @@ import {
   createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@ecommerce/shared";
+} from "@/shared";
 import { QUEUE_URL, SERVICE_NAME } from "@/config";
 import {
+  changePassword,
+  forgotPassword,
   login,
   logout,
   refreshToken,
   register,
   resendVerification,
+  resetPassword,
   verifyAccessToken,
   verifyEmail,
 } from "@/controllers";
@@ -86,6 +89,9 @@ export const createApp = () => {
     verificationLimiter,
     resendVerification,
   );
+  app.post("/auth/forgot-password", verificationLimiter, forgotPassword);
+  app.post("/auth/reset-password", verificationLimiter, resetPassword);
+  app.post("/auth/change-password", changePassword);
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ logger }));

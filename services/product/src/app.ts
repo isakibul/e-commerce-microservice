@@ -6,10 +6,11 @@ import {
   createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@ecommerce/shared";
+} from "@/shared";
 import { SERVICE_NAME } from "@/config";
 import {
   createProduct,
+  deleteProduct,
   getProductDetails,
   getProducts,
   updateProduct,
@@ -53,6 +54,7 @@ export const createApp = () => {
 
   app.get("/products/:id", getProductDetails);
   app.put("/products/:id", updateProduct);
+  app.delete("/products/:id", deleteProduct);
   app.get("/products", getProducts);
   app.post("/products", createProduct);
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { assertProductionSecrets, assertRequiredEnv } from "@ecommerce/shared";
+import { assertProductionSecrets, assertRequiredEnv } from "@/shared";
 
 const ORIGINAL_ENV = { ...process.env };
 

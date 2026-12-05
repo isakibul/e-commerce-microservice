@@ -2,6 +2,7 @@ import {
   createInventoryForProduct,
   getInventoryQuantity,
 } from "@/clients/inventory.client";
+import { AuthenticatedUser, isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   ProductCreateInput,
@@ -83,6 +84,29 @@ export const updateProductRecord = async (
     status: "updated" as const,
     product: updatedProduct,
   };
+};
+
+export const deleteProductRecord = async (
+  id: string,
+  user: AuthenticatedUser,
+) => {
+  if (!isAdmin(user)) {
+    return { status: "forbidden" as const };
+  }
+
+  const existingProduct = await prisma.product.findUnique({
+    where: { id },
+  });
+
+  if (!existingProduct) {
+    return { status: "not_found" as const };
+  }
+
+  await prisma.product.delete({
+    where: { id },
+  });
+
+  return { status: "deleted" as const };
 };
 
 export const listProducts = async ({

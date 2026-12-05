@@ -108,6 +108,32 @@ export const addCartItem = async (
   };
 };
 
+export const updateCartItemQuantity = async (
+  cartSessionId: string,
+  productId: string,
+  quantity: number,
+) => {
+  const sessionExists = await redis.exists(sessionKey(cartSessionId));
+  if (!sessionExists) {
+    return { status: "not_found" as const };
+  }
+
+  const existing = await redis.hget(cartKey(cartSessionId), productId);
+  if (!existing) {
+    return { status: "not_found" as const };
+  }
+
+  const { inventoryId } = parseCartItem(existing);
+  return addCartItem(cartSessionId, { productId, inventoryId, quantity });
+};
+
+export const removeCartItem = async (
+  cartSessionId: string,
+  productId: string,
+) => {
+  return updateCartItemQuantity(cartSessionId, productId, 0);
+};
+
 export const getCartItems = async (cartSessionId?: string | null) => {
   if (!cartSessionId) {
     return [];
