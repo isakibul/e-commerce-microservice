@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useToast } from "@/context/toast-context";
 
+const DEMO_ADMIN_EMAIL =
+  process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL || "admin@nexa.store";
+const DEMO_ADMIN_PASSWORD =
+  process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD || "Admin@123456!";
+
 export default function LoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -118,6 +123,34 @@ export default function LoginPage() {
           <Link href="/forgot-password" className="hover:text-amber-300">
             FORGOT PASSWORD?
           </Link>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="font-mono text-[10px] tracking-wider text-amber-300">
+              PORTFOLIO DEMO ADMIN
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail(DEMO_ADMIN_EMAIL);
+                setPassword(DEMO_ADMIN_PASSWORD);
+                showToast("Demo admin credentials filled", "info");
+              }}
+              className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-amber-200 hover:bg-amber-500/25 transition-colors cursor-pointer"
+            >
+              USE DEMO ADMIN
+            </button>
+          </div>
+          <div className="space-y-1 font-mono text-[11px] text-slate-300">
+            <div>
+              <span className="text-slate-500">Email:</span> {DEMO_ADMIN_EMAIL}
+            </div>
+            <div>
+              <span className="text-slate-500">Pass:</span>{" "}
+              {DEMO_ADMIN_PASSWORD}
+            </div>
+          </div>
         </div>
       </div>
     </div>
