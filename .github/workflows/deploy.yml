@@ -110,6 +110,8 @@ jobs:
         working-directory: ${{ matrix.dir }}
         env:
           NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test?schema=public
+          JWT_SECRET: ci_test_jwt_secret
         run: |
           npm ci
           if [[ "${{ matrix.isClient }}" == "true" ]]; then
