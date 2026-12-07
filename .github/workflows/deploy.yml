@@ -118,6 +118,9 @@ jobs:
             npx tsc --noEmit
             npm run build
           else
+            if [[ "${{ matrix.prisma }}" == "true" ]]; then
+              npm run generate
+            fi
             npm test
             npm run build
           fi
@@ -166,25 +169,27 @@ jobs:
           SSH_OPTS="-i ~/.ssh/id_deploy -p $VPS_PORT -o StrictHostKeyChecking=yes"
           SCP_OPTS="-i ~/.ssh/id_deploy -P $VPS_PORT -o StrictHostKeyChecking=yes"
 
-          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "mkdir -p /tmp/ecom-artifacts $VPS_APP_ROOT/scripts"
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "mkdir -p /tmp/ecom-artifacts $VPS_APP_ROOT"
 
           scp $SCP_OPTS \
             infra/pm2/ecosystem.config.cjs \
-            "$VPS_USER@$VPS_HOST:$VPS_APP_ROOT/ecosystem.config.cjs"
+            "$VPS_USER@$VPS_HOST:/tmp/ecom-artifacts/ecosystem-${{ matrix.key }}.cjs"
 
           scp $SCP_OPTS \
             infra/scripts/deploy-artifact.sh \
-            "$VPS_USER@$VPS_HOST:$VPS_APP_ROOT/scripts/deploy-artifact.sh"
+            "$VPS_USER@$VPS_HOST:/tmp/ecom-artifacts/deploy-${{ matrix.key }}.sh"
 
           scp $SCP_OPTS \
             "/tmp/${{ matrix.key }}.tar.gz" \
             "$VPS_USER@$VPS_HOST:/tmp/ecom-artifacts/${{ matrix.key }}.tar.gz"
 
           ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" \
-            "chmod +x $VPS_APP_ROOT/scripts/deploy-artifact.sh && \
-             ECOM_APP_ROOT=$VPS_APP_ROOT $VPS_APP_ROOT/scripts/deploy-artifact.sh \
-               '${{ matrix.key }}' \
-               '${{ matrix.dir }}' \
-               '${{ matrix.pm2 }}' \
-               '${{ matrix.prisma }}' \
-               '/tmp/ecom-artifacts/${{ matrix.key }}.tar.gz'"
+            "flock /tmp/ecom-deploy.lock bash -c '
+              cp /tmp/ecom-artifacts/ecosystem-${{ matrix.key }}.cjs $VPS_APP_ROOT/ecosystem.config.cjs &&
+              ECOM_APP_ROOT=$VPS_APP_ROOT bash /tmp/ecom-artifacts/deploy-${{ matrix.key }}.sh \
+                ${{ matrix.key }} \
+                ${{ matrix.dir }} \
+                ${{ matrix.pm2 }} \
+                ${{ matrix.prisma }} \
+                /tmp/ecom-artifacts/${{ matrix.key }}.tar.gz
+            ' && rm -f /tmp/ecom-artifacts/deploy-${{ matrix.key }}.sh /tmp/ecom-artifacts/ecosystem-${{ matrix.key }}.cjs"
