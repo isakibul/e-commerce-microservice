@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import {
   assertProductionSecrets,
   parseInteger,
-} from "@/shared";
+} from "./env";
 
 dotenv.config({ path: ".env" });
 
@@ -11,6 +11,7 @@ export const SERVICE_NAME = process.env.SERVICE_NAME || "Cart-Service";
 
 assertProductionSecrets(SERVICE_NAME, ["INTERNAL_GATEWAY_SECRET"]);
 
+export const REDIS_URL = process.env.REDIS_URL || "";
 export const REDIS_PORT = parseInteger(process.env.REDIS_PORT, 6379);
 export const REDIS_HOST = process.env.REDIS_HOST || "localhost";
 export const CART_TTL = parseInteger(process.env.CART_TTL, 900);

@@ -22,6 +22,7 @@ model Product {
   sku         String   @unique
   name        String
   description String?
+  imageUrl    String?
   price       Decimal  @default(0) @db.Decimal(12, 2)
   inventoryId String?
   status      Status   @default(DRAFT)

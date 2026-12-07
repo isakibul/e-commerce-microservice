@@ -1,23 +1,25 @@
 import amqp from "amqplib";
 import cors from "cors";
 import express from "express";
+import { createLogger } from "@/lib/logger";
 import {
   createErrorHandler,
   createHttpLogger,
-  createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@/shared";
+} from "@/middlewares/http";
 import { QUEUE_URL, SERVICE_NAME } from "@/config";
 import {
   changePassword,
   forgotPassword,
+  listUsers,
   login,
   logout,
   refreshToken,
   register,
   resendVerification,
   resetPassword,
+  updateAuthUser,
   verifyAccessToken,
   verifyEmail,
 } from "@/controllers";
@@ -92,6 +94,8 @@ export const createApp = () => {
   app.post("/auth/forgot-password", verificationLimiter, forgotPassword);
   app.post("/auth/reset-password", verificationLimiter, resetPassword);
   app.post("/auth/change-password", changePassword);
+  app.get("/auth/users", listUsers);
+  app.patch("/auth/users/:id", updateAuthUser);
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ logger }));

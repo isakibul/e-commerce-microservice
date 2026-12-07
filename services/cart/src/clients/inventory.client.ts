@@ -15,6 +15,7 @@ export const updateInventory = async (
       actionType,
     },
     {
+      timeout: 5000,
       headers: {
         "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
         "x-internal-service": "cart",

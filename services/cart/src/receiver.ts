@@ -7,6 +7,7 @@ import {
   QUEUE_RETRY_DELAY_MS,
   QUEUE_URL,
 } from "@/config";
+import redis from "@/lib/redis";
 import { clearCart } from "@/services";
 import { z } from "zod";
 
@@ -82,19 +83,64 @@ const sendToRetryOrDlq = async (
   await channel.waitForConfirms();
 };
 
+let activeConnection: amqp.ChannelModel | null = null;
+let shuttingDown = false;
+
+export const closeCartReceiver = async () => {
+  shuttingDown = true;
+  await activeConnection?.close().catch(() => undefined);
+  activeConnection = null;
+};
+
 const receiveFromQueue = async (
   queue: string,
   routingKey: string,
   callback: QueueHandler,
+  attempt = 0,
 ) => {
-  const connection = await amqp.connect(QUEUE_URL);
-  const channel = await connection.createConfirmChannel();
+  if (shuttingDown) {
+    return;
+  }
+
+  let connection: amqp.ChannelModel;
+  let channel: amqp.ConfirmChannel;
+
+  try {
+    connection = await amqp.connect(QUEUE_URL);
+    activeConnection = connection;
+    channel = await connection.createConfirmChannel();
+  } catch (error) {
+    if (shuttingDown) return;
+    const delayMs = Math.min(30000, 1000 * 2 ** Math.min(attempt, 5));
+    console.error(
+      `Cart RabbitMQ connect failed, retrying in ${delayMs}ms`,
+      error,
+    );
+    setTimeout(() => {
+      void receiveFromQueue(queue, routingKey, callback, attempt + 1);
+    }, delayMs).unref();
+    return;
+  }
+
+  let reconnecting = false;
+  const scheduleReconnect = () => {
+    if (shuttingDown || reconnecting) return;
+    reconnecting = true;
+    activeConnection = null;
+    setTimeout(() => {
+      void receiveFromQueue(queue, routingKey, callback, 1);
+    }, 3000).unref();
+  };
 
   connection.on("error", (error) => {
     console.error("RabbitMQ connection error", error);
   });
   connection.on("close", () => {
     console.error("RabbitMQ connection closed");
+    scheduleReconnect();
+  });
+  channel.on("error", (error) => {
+    console.error("RabbitMQ channel error", error);
   });
 
   await setupQueue(channel, queue, routingKey);
@@ -127,9 +173,21 @@ receiveFromQueue(
   async (msg) => {
     const parsedMessage = ClearCartEventSchema.parse(JSON.parse(msg));
 
-    await clearCart(parsedMessage.cartSessionId, {
-      releaseInventory: !parsedMessage.finalized,
-    });
+    const dedupeKey = `cart:event:${parsedMessage.eventId}`;
+    const acquired = await redis.set(dedupeKey, "1", "EX", 86400, "NX");
+    if (!acquired) {
+      console.log(`Duplicate cart clear event ignored: ${parsedMessage.eventId}`);
+      return;
+    }
+
+    try {
+      await clearCart(parsedMessage.cartSessionId, {
+        releaseInventory: !parsedMessage.finalized,
+      });
+    } catch (error) {
+      await redis.del(dedupeKey).catch(() => undefined);
+      throw error;
+    }
 
     console.log(`Cart cleared for order ${parsedMessage.orderId}`);
   },

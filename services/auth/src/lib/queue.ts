@@ -3,6 +3,7 @@ import { EMAIL_EXCHANGE, QUEUE_URL } from "@/config";
 
 let connection: amqp.ChannelModel | null = null;
 let channel: amqp.ConfirmChannel | null = null;
+let channelPromise: Promise<amqp.ConfirmChannel> | null = null;
 
 export const EMAIL_ROUTING_KEYS = {
   VERIFICATION_REQUESTED: "email.verification.requested",
@@ -19,32 +20,46 @@ const getChannel = async () => {
     return channel;
   }
 
-  connection = await amqp.connect(QUEUE_URL);
-  connection.on("error", (error) => {
-    console.error("RabbitMQ connection error", error);
-  });
-  connection.on("close", () => {
-    connection = null;
-    channel = null;
+  if (channelPromise) {
+    return channelPromise;
+  }
+
+  channelPromise = (async () => {
+    const conn = await amqp.connect(QUEUE_URL);
+    conn.on("error", (error) => {
+      console.error("RabbitMQ connection error", error);
+    });
+    conn.on("close", () => {
+      connection = null;
+      channel = null;
+      channelPromise = null;
+    });
+
+    const ch = await conn.createConfirmChannel();
+    ch.on("error", (error) => {
+      console.error("RabbitMQ channel error", error);
+    });
+    ch.on("close", () => {
+      channel = null;
+      channelPromise = null;
+    });
+
+    await ch.assertExchange(EMAIL_EXCHANGE, "direct", { durable: true });
+    await Promise.all(
+      EMAIL_QUEUES.map(async (queue) => {
+        await ch.assertQueue(queue, { durable: true });
+        await ch.bindQueue(queue, EMAIL_EXCHANGE, queue);
+      }),
+    );
+
+    connection = conn;
+    channel = ch;
+    return ch;
+  })().finally(() => {
+    channelPromise = null;
   });
 
-  channel = await connection.createConfirmChannel();
-  channel.on("error", (error) => {
-    console.error("RabbitMQ channel error", error);
-  });
-  channel.on("close", () => {
-    channel = null;
-  });
-
-  await channel.assertExchange(EMAIL_EXCHANGE, "direct", { durable: true });
-  await Promise.all(
-    EMAIL_QUEUES.map(async (queue) => {
-      await channel?.assertQueue(queue, { durable: true });
-      await channel?.bindQueue(queue, EMAIL_EXCHANGE, queue);
-    }),
-  );
-
-  return channel;
+  return channelPromise;
 };
 
 const publishEmailEvent = async <T>(routingKey: string, payload: T) => {

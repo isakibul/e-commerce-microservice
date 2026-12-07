@@ -5,6 +5,7 @@ const ProductBaseSchema = z.object({
   sku: z.string().trim().min(3).max(10).toUpperCase(),
   name: z.string().trim().min(3).max(255),
   description: z.string().max(1000).optional(),
+  imageUrl: z.string().trim().max(2000).optional().nullable(),
   price: z.number().nonnegative(),
   status: z.nativeEnum(Status),
 });

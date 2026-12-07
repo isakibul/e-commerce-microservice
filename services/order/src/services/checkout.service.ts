@@ -75,9 +75,17 @@ const returnExistingOrder = async (cartSessionId: string, user: AuthenticatedUse
   };
 };
 
+export type ShippingSnapshot = {
+  shippingName?: string;
+  shippingPhone?: string;
+  shippingAddress?: string;
+  paymentMethod?: string;
+};
+
 export const checkoutCart = async (
   cartSessionId: string,
   user: AuthenticatedUser,
+  shipping?: ShippingSnapshot,
 ): Promise<CheckoutResult> => {
   const existingOrder = await returnExistingOrder(cartSessionId, user);
   if (existingOrder) {
@@ -115,6 +123,16 @@ export const checkoutCart = async (
         userId: user.id,
         userName: user.name,
         userEmail: user.email,
+        ...(shipping?.shippingName ? { shippingName: shipping.shippingName } : {}),
+        ...(shipping?.shippingPhone
+          ? { shippingPhone: shipping.shippingPhone }
+          : {}),
+        ...(shipping?.shippingAddress
+          ? { shippingAddress: shipping.shippingAddress }
+          : {}),
+        ...(shipping?.paymentMethod
+          ? { paymentMethod: shipping.paymentMethod }
+          : {}),
         subtotal,
         tax,
         grandTotal,

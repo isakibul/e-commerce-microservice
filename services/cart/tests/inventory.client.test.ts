@@ -26,6 +26,7 @@ describe("cart inventory client", () => {
       `${INVENTORY_SERVICE_URL}/inventories/inv-1`,
       { quantity: 3, actionType: "Out" },
       {
+        timeout: 5000,
         headers: {
           "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
           "x-internal-service": "cart",

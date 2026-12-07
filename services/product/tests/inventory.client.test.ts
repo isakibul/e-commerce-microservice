@@ -34,6 +34,7 @@ describe("product inventory client", () => {
       `${INVENTORY_URL}/inventories`,
       { productId: "prod-1", sku: "SKU-1" },
       {
+        timeout: 5000,
         headers: {
           "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
           "x-internal-service": "product",
@@ -53,6 +54,7 @@ describe("product inventory client", () => {
     expect(axiosMock.get).toHaveBeenCalledWith(
       `${INVENTORY_URL}/inventories/inv-1`,
       {
+        timeout: 5000,
         headers: {
           "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
         },

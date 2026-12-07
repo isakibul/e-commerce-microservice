@@ -1,15 +1,20 @@
-import { REDIS_HOST, REDIS_PORT } from "@/config";
+import { createRedisClient } from "@/lib/redis";
 import { clearCart } from "@/services";
-import { Redis } from "ioredis";
 
-const redis = new Redis({
-  host: REDIS_HOST,
-  port: REDIS_PORT,
-});
+const redis = createRedisClient();
 
 const CHANNEL_KEY = "__keyevent@0__:expired";
-redis.config("SET", "notify-keyspace-events", "Ex");
-redis.subscribe(CHANNEL_KEY);
+Promise.resolve(redis.config("SET", "notify-keyspace-events", "Ex")).catch(
+  (error) => {
+    console.warn(
+      "Unable to set Redis notify-keyspace-events (managed Redis may restrict CONFIG):",
+      error?.message || error,
+    );
+  },
+);
+Promise.resolve(redis.subscribe(CHANNEL_KEY)).catch((error) => {
+  console.error("Failed to subscribe to Redis keyspace expiry channel:", error);
+});
 
 redis.on("message", async (ch, message) => {
   if (ch === CHANNEL_KEY && message.startsWith("sessions:")) {
@@ -28,3 +33,7 @@ redis.on("message", async (ch, message) => {
     }
   }
 });
+
+export const closeKeyExpiryListener = async () => {
+  await redis.quit().catch(() => undefined);
+};

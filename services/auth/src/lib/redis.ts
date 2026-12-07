@@ -9,6 +9,16 @@ export const redis =
       })
     : null;
 
+redis?.on("error", (err) => {
+  console.error("Auth Redis client error:", err);
+});
+
+export async function closeRedis() {
+  if (redis?.isOpen) {
+    await redis.quit().catch(() => undefined);
+  }
+}
+
 let connecting: Promise<void> | null = null;
 
 export async function ensureRedisConnected() {

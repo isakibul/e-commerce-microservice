@@ -2,13 +2,13 @@ import amqp from "amqplib";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import { createLogger } from "@/lib/logger";
 import {
   createErrorHandler,
   createHttpLogger,
-  createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@/shared";
+} from "@/middlewares/http";
 import { QUEUE_URL, SERVICE_NAME } from "@/config";
 import {
   addToCart,
@@ -24,20 +24,10 @@ export const createApp = () => {
   const app = express();
   const logger = createLogger(SERVICE_NAME);
 
+  app.set("trust proxy", 1);
   app.use(helmet());
   app.use(createRequestContext({ logger }));
   app.use(createHttpLogger({ logger }));
-  app.use(
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: 50,
-      handler: (_req, res) => {
-        res
-          .status(429)
-          .json({ message: "Too many requests, please try again later." });
-      },
-    }),
-  );
   app.use(express.json());
 
   const healthHandler = async (_req: express.Request, res: express.Response) => {
@@ -69,6 +59,18 @@ export const createApp = () => {
 
   app.get("/health", healthHandler);
   app.get("/cart/health", healthHandler);
+
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: Number(process.env.RATE_LIMIT_MAX) || 200,
+      handler: (_req, res) => {
+        res
+          .status(429)
+          .json({ message: "Too many requests, please try again later." });
+      },
+    }),
+  );
 
   app.use(internalOnly);
 

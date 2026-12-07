@@ -19,6 +19,7 @@ export const createInventoryForProduct = async ({
       sku,
     },
     {
+      timeout: 5000,
       headers: {
         "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
         "x-internal-service": "product",
@@ -31,6 +32,7 @@ export const createInventoryForProduct = async ({
 
 export const getInventoryQuantity = async (inventoryId: string) => {
   const { data } = await axios.get(`${INVENTORY_URL}/inventories/${inventoryId}`, {
+    timeout: 5000,
     headers: {
       "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
     },

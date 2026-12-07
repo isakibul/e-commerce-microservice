@@ -27,6 +27,7 @@ describe("order HTTP clients", () => {
     const items = await getCartItems("sess-1");
 
     expect(axiosMock.get).toHaveBeenCalledWith(`${CART_SERVICE}/cart/me`, {
+      timeout: 5000,
       headers: {
         "x-cart-session-id": "sess-1",
         "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
@@ -60,6 +61,7 @@ describe("order HTTP clients", () => {
     expect(axiosMock.get).toHaveBeenCalledWith(
       `${PRODUCT_SERVICE}/products/prod-1`,
       {
+        timeout: 5000,
         headers: {
           "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,
         },

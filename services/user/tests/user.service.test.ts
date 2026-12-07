@@ -77,7 +77,7 @@ describe("user service", () => {
     });
   });
 
-  it("creates app profiles from authenticated Keycloak identity", async () => {
+  it("creates app profiles from authenticated user identity", async () => {
     await expect(
       createUserProfileForAuthenticatedUser({ address: "Dhaka" }, authUser),
     ).resolves.toEqual({

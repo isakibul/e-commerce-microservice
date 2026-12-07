@@ -1,142 +1,69 @@
-# E-Commerce Microservice
+# E-Commerce Microservices
 
-Dockerized e-commerce microservice portfolio project with Kong Gateway,
-Keycloak, PostgreSQL, Redis, RabbitMQ, MailHog, and focused service tests.
+Full-stack e-commerce microservices platform with a Next.js App Router storefront & admin dashboard, an Express API Gateway, and seven standalone backend microservices backed by PostgreSQL, Redis, RabbitMQ, MinIO (S3-compatible), and SMTP/MailHog.
 
-## Highlights
-
-- Dockerized e-commerce microservice system with seven backend services: auth,
-  user, product, inventory, cart, order, and email.
-- Kong API Gateway handles public routing, CORS, rate limiting, internal secret
-  injection, and identity-header spoofing protection.
-- Keycloak-based authentication uses OpenID Connect access tokens and JWKS
-  validation for protected API routes.
-- RabbitMQ powers async messaging with durable queues, retry, and DLQ support.
-- Redis supports cart and service workflows.
-- PostgreSQL stores persistent service data with versioned Prisma migrations.
-- One-command local startup with Docker Compose.
-- Postman collection and smoke tests are included for manual and automated API
-  review.
-- Local developer tools include MailHog, PgAdmin, RedisInsight, RabbitMQ UI, and
-  Kong Manager.
-- Structured JSON logs include request IDs and HTTP timing.
-- Production mode rejects missing/default secrets.
-- GitHub Actions CI builds services, runs tests, and validates Compose config.
-- A manual Compose smoke workflow starts the stack and checks service health
-  through Kong, then exercises the Keycloak-protected API flow.
-
-## Demo Flow
-
-1. Start the stack with `npm run start:local`.
-2. Sign in through the imported Keycloak realm.
-3. Browse products through the public Kong API.
-4. Add items to the cart.
-5. Place an order.
-6. Review the order email in MailHog.
-
-## Structure
+## Architecture & Repository Structure
 
 ```txt
-docs/       Project documentation
-gateway/    Archived legacy Express gateway, not active runtime
-infra/      Kong, Postgres, Redis, and RabbitMQ infrastructure files
-scripts/    Developer scripts
-shared/     Shared package for cross-service utilities and contracts
-services/   Auth, user, product, inventory, cart, order, and email services
+e-commerce-microservice/
+├── client/               # Next.js App Router storefront + admin dashboard (port 3000)
+├── api-gateway/          # Express API Gateway: routing, auth, rate limiting, request IDs (port 8081)
+├── services/             # Standalone microservices (each independently buildable & deployable)
+│   ├── product/          # Product catalog & MinIO/S3 image uploads (port 4001)
+│   ├── inventory/        # Stock management & audit history (port 4002)
+│   ├── auth/             # Registration, login, JWT, refresh tokens, password/email flows (port 4003)
+│   ├── user/             # User profiles & admin user management (port 4004)
+│   ├── email/            # Async email worker & delivery log via RabbitMQ + SMTP (port 4005)
+│   ├── cart/             # Redis-backed shopping cart & inventory reservation (port 4006)
+│   └── order/            # Checkout, order lifecycle & cancellation (port 4007)
+└── docker-compose.yaml   # Local infrastructure: Postgres 16, Redis Stack, RabbitMQ, MailHog, MinIO
 ```
 
-Kong is the active public gateway. The `gateway/` folder is kept only as
-archived migration/reference material and is intentionally excluded from the
-root verify pipeline.
+Every directory under `client/`, `api-gateway/`, and `services/*` is **100% self-contained** with its own `package.json`, `Dockerfile`, `.env.example`, Prisma schema/migrations (where applicable), and Vitest test suite.
 
-## Run Locally
+## Local Infrastructure
+
+Start PostgreSQL, Redis, RabbitMQ, MailHog, and MinIO:
 
 ```bash
-npm run start:local
+docker compose up -d
 ```
 
-Public API:
+Local developer UIs:
+- **Storefront & Admin:** `http://localhost:3000`
+- **API Gateway:** `http://localhost:8081/api`
+- **RabbitMQ Management:** `http://localhost:15672` (`guest` / `guest`)
+- **MailHog:** `http://localhost:8025`
+- **RedisInsight:** `http://localhost:8011`
+- **MinIO Console:** `http://localhost:9101` (`minioadmin` / `minioadmin`)
 
-```txt
-http://localhost:8000
-```
+## Running Services Locally
 
-Useful local tools:
-
-```txt
-Kong Manager: http://127.0.0.1:8002
-Keycloak:     http://localhost:8080
-PgAdmin:      http://localhost:5050
-RabbitMQ UI:  http://localhost:15672
-MailHog:      http://localhost:8025
-RedisInsight: http://localhost:8011
-```
-
-Local Keycloak realm import creates:
-
-```txt
-Realm:          ecommerce
-Client:         ecommerce-api
-Admin user:     admin@example.com / Admin123!
-Customer user:  customer@example.com / Customer123!
-```
-
-## Documentation
-
-- [Project Overview](docs/PROJECT_OVERVIEW.md)
-- [API](docs/API.md)
-- [Architecture and complete system diagram](docs/ARCHITECTURE.md)
-- [System Workflow](docs/WORKFLOW.md)
-- [Entity Relationship Diagram](docs/ERD.md)
-- [Deployment](docs/DEPLOYMENT.md)
-- [Operations](docs/OPERATIONS.md)
-- [Testing](docs/TESTING.md)
-- [Kong](docs/KONG.md)
-- [UML](docs/UML.md)
-
-## Verify
+Copy `.env.example` to `.env` inside each service (and `.env.local` in `client/`), ensure `INTERNAL_GATEWAY_SECRET` matches across `api-gateway` and all 7 services, then run migrations and start each app:
 
 ```bash
-npm run verify
+# Example for any Prisma-backed service (auth, user, product, inventory, order, email)
+cd services/auth
+npm install
+npm run migrate:dev
+npm run dev
+
+# API Gateway
+cd api-gateway
+npm install
+npm run dev
+
+# Next.js Client
+cd client
+npm install
+npm run dev
 ```
 
-This runs:
+## Individual Service Deployment
 
-```txt
-npm run build
-npm test
-npm run compose:config
-```
+Each app includes a production multi-stage `Dockerfile` and can be deployed independently on Railway, Render, Cloud Run, AWS ECS, or Kubernetes:
 
-For full-stack local smoke checks after starting Docker Compose and configuring
-Kong:
-
-```bash
-./scripts/smoke-health.sh
-npm run smoke:keycloak
-```
-
-The same full-stack flow is available in GitHub Actions as the manually
-triggered `Compose Smoke` workflow. It starts Docker Compose, configures Kong,
-checks health through the public gateway, obtains Keycloak tokens, and runs a
-protected profile/product/cart/checkout smoke path.
-
-Last local portfolio verification: `npm run verify`, `./scripts/smoke-health.sh`,
-and `npm run smoke:keycloak` passed on 2026-05-30.
-
-## API Collection
-
-Import this collection into Postman:
-
-```txt
-docs/postman/ecommerce.postman_collection.json
-```
-
-Use `http://localhost:8000` as the public base URL after running Kong setup.
-
-## Production Notes
-
-Local Compose defaults to development mode. For production, set
-`NODE_ENV=production` and provide real values for Keycloak admin credentials,
-`INTERNAL_GATEWAY_SECRET`, database URLs, RabbitMQ, and SMTP settings from a
-secret manager.
+- Set `NODE_ENV=production` and provide strong secrets (`INTERNAL_GATEWAY_SECRET`, `JWT_SECRET`, `AUTH_SECRET`).
+- Keep `services/*` on a **private network/VPC**; expose only `client` and `api-gateway` publicly.
+- Run `npx prisma migrate deploy` as a release step for the 6 PostgreSQL-backed services (`auth`, `user`, `product`, `inventory`, `order`, `email`).
+- Use `REDIS_URL` (with auth/TLS) for managed Redis in `auth`, `cart`, and `email`, and set `SMTP_USER`, `SMTP_PASS`, and `SMTP_SECURE=true` in `email`.

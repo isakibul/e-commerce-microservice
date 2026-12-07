@@ -22,10 +22,14 @@ enum OrderStatus {
 model Order {
   id            String      @id @default(cuid())
   cartSessionId String?     @unique
-  userId        String
-  userName      String
-  userEmail     String
-  subtotal      Decimal     @default(0) @db.Decimal(12, 2)
+  userId          String
+  userName        String
+  userEmail       String
+  shippingName    String?
+  shippingPhone   String?
+  shippingAddress String?
+  paymentMethod   String      @default("COD")
+  subtotal        Decimal     @default(0) @db.Decimal(12, 2)
   tax           Decimal     @default(0) @db.Decimal(12, 2)
   grandTotal    Decimal     @default(0) @db.Decimal(12, 2)
   status        OrderStatus @default(PENDING)

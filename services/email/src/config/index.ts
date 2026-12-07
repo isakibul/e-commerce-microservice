@@ -3,7 +3,7 @@ import {
   assertProductionSecrets,
   assertRequiredEnv,
   parseInteger,
-} from "@/shared";
+} from "./env";
 
 dotenv.config({ path: ".env" });
 
@@ -13,11 +13,15 @@ export const SERVICE_NAME = process.env.SERVICE_NAME || "Email-Service";
 assertRequiredEnv(SERVICE_NAME, ["DATABASE_URL"]);
 assertProductionSecrets(SERVICE_NAME, ["INTERNAL_GATEWAY_SECRET"]);
 
+export const REDIS_URL = process.env.REDIS_URL || "";
 export const REDIS_PORT = parseInteger(process.env.REDIS_PORT, 6379);
 export const REDIS_HOST = process.env.REDIS_HOST || "localhost";
 
 export const SMTP_HOST = process.env.SMTP_HOST || "smtp.example.io";
 export const SMTP_PORT = parseInteger(process.env.SMTP_PORT, 2525);
+export const SMTP_USER = process.env.SMTP_USER || "";
+export const SMTP_PASS = process.env.SMTP_PASS || "";
+export const SMTP_SECURE = process.env.SMTP_SECURE === "true";
 export const DEFAULT_EMAIL_SENDER =
   process.env.DEFAULT_EMAIL_SENDER || "admin@example.com";
 

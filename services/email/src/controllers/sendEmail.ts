@@ -5,6 +5,15 @@ import { sendEmailMessage } from "@/services/email.service";
 
 const sendEmail = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (!isAdmin(user)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
     /**
      * Validate the request body
      */
@@ -15,10 +24,9 @@ const sendEmail = async (req: Request, res: Response, next: NextFunction) => {
       });
     }
 
-    const user = await getAuthenticatedUser(req);
     const result = await sendEmailMessage({
       ...parsedBody.data,
-      senderOverrideAllowed: !user || isAdmin(user),
+      senderOverrideAllowed: isAdmin(user),
     });
 
     return res.status(200).json({

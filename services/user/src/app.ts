@@ -1,12 +1,12 @@
 import cors from "cors";
 import express from "express";
+import { createLogger } from "@/lib/logger";
 import {
   createErrorHandler,
   createHttpLogger,
-  createLogger,
   createRequestContext,
   notFoundHandler,
-} from "@/shared";
+} from "@/middlewares/http";
 import { SERVICE_NAME } from "@/config";
 import {
   createMyUser,

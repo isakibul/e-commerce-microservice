@@ -3,7 +3,7 @@ import {
   assertProductionSecrets,
   assertRequiredEnv,
   parseInteger,
-} from "@/shared";
+} from "./env";
 
 dotenv.config({ path: ".env" });
 
@@ -27,3 +27,7 @@ export const INTERNAL_GATEWAY_SECRET =
 
 export const QUEUE_URL = process.env.QUEUE_URL || "amqp://localhost";
 export const EMAIL_EXCHANGE = process.env.EMAIL_EXCHANGE || "email.events";
+
+export const ADMIN_NAME = process.env.ADMIN_NAME?.trim() || "Admin";
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim() || "";
+export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";

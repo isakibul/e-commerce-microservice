@@ -5,6 +5,7 @@ import { z } from "zod";
 
 export const getCartItems = async (cartSessionId: string) => {
   const { data: cartData } = await axios.get(`${CART_SERVICE}/cart/me`, {
+    timeout: 5000,
     headers: {
       "x-cart-session-id": cartSessionId,
       "x-internal-gateway-secret": INTERNAL_GATEWAY_SECRET,

@@ -69,20 +69,75 @@ const sendToRetryOrDlq = async (
   await channel.waitForConfirms();
 };
 
+const activeConnections = new Set<amqp.ChannelModel>();
+let shuttingDown = false;
+
+export const closeRabbitConsumers = async () => {
+  shuttingDown = true;
+  await Promise.all(
+    Array.from(activeConnections).map((conn) =>
+      conn.close().catch(() => undefined),
+    ),
+  );
+  activeConnections.clear();
+};
+
 export const receiveFromQueue = async (
   queue: string,
   routingKey: string,
   sourceExchange: string,
   callback: QueueHandler,
+  attempt = 0,
 ) => {
-  const connection = await amqp.connect(QUEUE_URL);
-  const channel = await connection.createConfirmChannel();
+  if (shuttingDown) {
+    return;
+  }
+
+  let connection: amqp.ChannelModel;
+  let channel: amqp.ConfirmChannel;
+
+  try {
+    connection = await amqp.connect(QUEUE_URL);
+    activeConnections.add(connection);
+    channel = await connection.createConfirmChannel();
+  } catch (error) {
+    if (shuttingDown) return;
+    const delayMs = Math.min(30000, 1000 * 2 ** Math.min(attempt, 5));
+    console.error(
+      `RabbitMQ connect failed for ${queue}, retrying in ${delayMs}ms`,
+      error,
+    );
+    setTimeout(() => {
+      void receiveFromQueue(
+        queue,
+        routingKey,
+        sourceExchange,
+        callback,
+        attempt + 1,
+      );
+    }, delayMs).unref();
+    return;
+  }
+
+  let reconnecting = false;
+  const scheduleReconnect = () => {
+    if (shuttingDown || reconnecting) return;
+    reconnecting = true;
+    activeConnections.delete(connection);
+    setTimeout(() => {
+      void receiveFromQueue(queue, routingKey, sourceExchange, callback, 1);
+    }, 3000).unref();
+  };
 
   connection.on("error", (error) => {
     console.error("RabbitMQ connection error", error);
   });
   connection.on("close", () => {
     console.error("RabbitMQ connection closed");
+    scheduleReconnect();
+  });
+  channel.on("error", (error) => {
+    console.error("RabbitMQ channel error", error);
   });
 
   await setupQueue(channel, queue, routingKey, sourceExchange);

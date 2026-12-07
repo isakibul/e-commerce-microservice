@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({
   getAuthenticatedUser: vi.fn(),
+  getTrustedInternalService: vi.fn(),
+  isAdmin: vi.fn(),
 }));
 
 vi.mock("@/services", () => ({
@@ -15,7 +17,11 @@ import createMyUser from "@/controllers/createMyUser";
 import createUser from "@/controllers/createUser";
 import getUserById from "@/controllers/getUserById";
 import updateUser from "@/controllers/updateUser";
-import { getAuthenticatedUser } from "@/lib/auth";
+import {
+  getAuthenticatedUser,
+  getTrustedInternalService,
+  isAdmin,
+} from "@/lib/auth";
 import {
   createUserProfileForAuthenticatedUser,
   createUserRecord,
@@ -46,6 +52,30 @@ describe("user controllers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getAuthenticatedUser).mockReturnValue(authUser);
+    vi.mocked(getTrustedInternalService).mockReturnValue("auth");
+    vi.mocked(isAdmin).mockReturnValue(false);
+  });
+
+  it("rejects unauthorized createUser calls from non-admin external callers", async () => {
+    vi.mocked(getTrustedInternalService).mockReturnValue(null);
+    vi.mocked(getAuthenticatedUser).mockReturnValue(authUser);
+    vi.mocked(isAdmin).mockReturnValue(false);
+    const res = createResponse();
+
+    await createUser(
+      {
+        body: {
+          authUserId: "auth-1",
+          email: "user@example.com",
+          name: "Ada",
+        },
+      } as any,
+      res as any,
+      vi.fn(),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(createUserRecord).not.toHaveBeenCalled();
   });
 
   it("creates users and maps existing/conflict responses", async () => {
@@ -111,7 +141,7 @@ describe("user controllers", () => {
     expect(conflictRes.status).toHaveBeenCalledWith(409);
   });
 
-  it("creates the authenticated user's profile from Keycloak identity", async () => {
+  it("creates the authenticated user's profile from gateway identity", async () => {
     vi.mocked(createUserProfileForAuthenticatedUser).mockResolvedValueOnce({
       status: "created",
       user,

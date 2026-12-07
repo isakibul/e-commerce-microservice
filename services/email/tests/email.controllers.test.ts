@@ -67,7 +67,53 @@ describe("email controllers", () => {
     });
   });
 
+  it("rejects unauthenticated or non-admin send requests", async () => {
+    vi.mocked(getAuthenticatedUser).mockReturnValue(null);
+    const unauthRes = createResponse();
+
+    await sendEmail(
+      {
+        body: {
+          recipient: "user@example.com",
+          subject: "Hello",
+          body: "Welcome",
+          source: "manual",
+        },
+      } as any,
+      unauthRes as any,
+      vi.fn(),
+    );
+
+    expect(unauthRes.status).toHaveBeenCalledWith(401);
+    expect(sendEmailMessage).not.toHaveBeenCalled();
+
+    vi.mocked(getAuthenticatedUser).mockReturnValue({
+      ...adminUser,
+      role: "USER",
+    });
+    vi.mocked(isAdmin).mockReturnValue(false);
+    const forbiddenRes = createResponse();
+
+    await sendEmail(
+      {
+        body: {
+          recipient: "user@example.com",
+          subject: "Hello",
+          body: "Welcome",
+          source: "manual",
+        },
+      } as any,
+      forbiddenRes as any,
+      vi.fn(),
+    );
+
+    expect(forbiddenRes.status).toHaveBeenCalledWith(403);
+    expect(sendEmailMessage).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid send payloads", async () => {
+    vi.mocked(getAuthenticatedUser).mockReturnValue(adminUser);
+    vi.mocked(isAdmin).mockReturnValue(true);
     const res = createResponse();
 
     await sendEmail(

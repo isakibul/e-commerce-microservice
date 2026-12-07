@@ -1,9 +1,25 @@
+import {
+  getAuthenticatedUser,
+  getTrustedInternalService,
+  isAdmin,
+} from "@/lib/auth";
 import { UserCreateSchema } from "@/schemas";
 import { createUserRecord } from "@/services";
 import { NextFunction, Request, Response } from "express";
 
 const createUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const internalService = getTrustedInternalService(req);
+    if (internalService !== "auth") {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      if (!isAdmin(authUser)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+    }
+
     /**
      * Validate the request body
      */

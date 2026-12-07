@@ -3,7 +3,7 @@ import {
   assertProductionSecrets,
   assertRequiredEnv,
   parseInteger,
-} from "@/shared";
+} from "./env";
 
 dotenv.config({ path: ".env" });
 

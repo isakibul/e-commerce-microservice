@@ -3,7 +3,7 @@ import {
   assertProductionSecrets,
   assertRequiredEnv,
   parseInteger,
-} from "@/shared";
+} from "./env";
 
 dotenv.config({ path: ".env" });
 
@@ -18,3 +18,11 @@ export const INVENTORY_URL =
 
 export const INTERNAL_GATEWAY_SECRET =
   process.env.INTERNAL_GATEWAY_SECRET || "local_internal_gateway_secret";
+
+export const MINIO_ENDPOINT =
+  process.env.MINIO_ENDPOINT || "http://localhost:9100";
+export const MINIO_PUBLIC_URL =
+  process.env.MINIO_PUBLIC_URL || MINIO_ENDPOINT;
+export const MINIO_ACCESS_KEY = process.env.MINIO_ACCESS_KEY || "minioadmin";
+export const MINIO_SECRET_KEY = process.env.MINIO_SECRET_KEY || "minioadmin";
+export const MINIO_BUCKET = process.env.MINIO_BUCKET || "products";

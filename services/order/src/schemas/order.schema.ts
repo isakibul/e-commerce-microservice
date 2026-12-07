@@ -2,6 +2,10 @@ import { z } from "zod";
 
 export const OrderSchema = z.object({
   cartSessionId: z.string().min(1),
+  shippingName: z.string().trim().min(1).max(120).optional(),
+  shippingPhone: z.string().trim().min(1).max(40).optional(),
+  shippingAddress: z.string().trim().min(1).max(500).optional(),
+  paymentMethod: z.enum(["COD"]).optional().default("COD"),
 });
 
 export const OrderQuerySchema = z.object({
