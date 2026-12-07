@@ -120,7 +120,7 @@ const getInitials = (name: string) =>
     .join("") || "U";
 
 export function Navbar() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const user = !session?.error ? (session?.user ?? null) : null;
   const { itemCount, openDrawer } = useCart();
 
@@ -196,7 +196,12 @@ export function Navbar() {
           </button>
 
           {/* Profile Dropdown or Auth Buttons */}
-          {user ? (
+          {status === "loading" ? (
+            <div
+              aria-hidden="true"
+              className="h-9 w-24 animate-pulse rounded-full border border-white/10 bg-white/[0.05]"
+            />
+          ) : user ? (
             <div ref={dropdownRef} className="relative">
               <button
                 type="button"

@@ -1,0 +1,188 @@
+name: Build & Deploy Artifacts to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which app to deploy (all, or a single app key)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - client
+          - api-gateway
+          - auth
+          - user
+          - product
+          - inventory
+          - cart
+          - order
+          - email
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.filter.outputs.matrix }}
+      has_changes: ${{ steps.filter.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Determine changed apps
+        id: filter
+        shell: bash
+        run: |
+          node - <<'EOF'
+          const { execSync } = require("child_process");
+          const fs = require("fs");
+
+          const ALL_APPS = [
+            { key: "auth",        dir: "services/auth",      pm2: "ecom-auth",      prisma: true,  isClient: false },
+            { key: "user",        dir: "services/user",      pm2: "ecom-user",      prisma: true,  isClient: false },
+            { key: "product",     dir: "services/product",   pm2: "ecom-product",   prisma: true,  isClient: false },
+            { key: "inventory",   dir: "services/inventory", pm2: "ecom-inventory", prisma: true,  isClient: false },
+            { key: "cart",        dir: "services/cart",      pm2: "ecom-cart",      prisma: false, isClient: false },
+            { key: "order",       dir: "services/order",     pm2: "ecom-order",     prisma: true,  isClient: false },
+            { key: "email",       dir: "services/email",     pm2: "ecom-email",     prisma: true,  isClient: false },
+            { key: "api-gateway", dir: "api-gateway",        pm2: "ecom-gateway",   prisma: false, isClient: false },
+            { key: "client",      dir: "client",             pm2: "ecom-client",    prisma: false, isClient: true  },
+          ];
+
+          const eventName = process.env.GITHUB_EVENT_NAME;
+          const manualTarget = process.env.MANUAL_TARGET || "all";
+
+          let selected = [];
+          if (eventName === "workflow_dispatch") {
+            selected = manualTarget === "all"
+              ? ALL_APPS
+              : ALL_APPS.filter((a) => a.key === manualTarget);
+          } else {
+            let changed = "";
+            try {
+              changed = execSync("git diff --name-only HEAD~1 HEAD", { encoding: "utf8" });
+            } catch {
+              selected = ALL_APPS;
+            }
+
+            if (selected.length === 0) {
+              const files = changed.split("\n").filter(Boolean);
+              selected = ALL_APPS.filter((app) =>
+                files.some((f) => f.startsWith(`${app.dir}/`)),
+              );
+            }
+          }
+
+          const out = process.env.GITHUB_OUTPUT;
+          fs.appendFileSync(out, `matrix=${JSON.stringify({ include: selected })}\n`);
+          fs.appendFileSync(out, `has_changes=${selected.length > 0}\n`);
+          console.log("Selected apps to deploy:", selected.map((a) => a.key));
+          EOF
+        env:
+          MANUAL_TARGET: ${{ inputs.target }}
+
+  build-and-deploy:
+    needs: detect
+    if: needs.detect.outputs.has_changes == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+
+      - name: Install, test, and build ${{ matrix.key }}
+        working-directory: ${{ matrix.dir }}
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+        run: |
+          npm ci
+          if [[ "${{ matrix.isClient }}" == "true" ]]; then
+            npx tsc --noEmit
+            npm run build
+          else
+            npm test
+            npm run build
+          fi
+
+      - name: Package production tarball for ${{ matrix.key }}
+        working-directory: ${{ matrix.dir }}
+        run: |
+          if [[ "${{ matrix.prisma }}" == "true" && -d node_modules/.prisma ]]; then
+            cp -R node_modules/.prisma /tmp/.prisma-backup
+          fi
+
+          npm prune --omit=dev
+
+          if [[ "${{ matrix.prisma }}" == "true" && -d /tmp/.prisma-backup ]]; then
+            mkdir -p node_modules
+            rm -rf node_modules/.prisma
+            mv /tmp/.prisma-backup node_modules/.prisma
+          fi
+
+          if [[ "${{ matrix.isClient }}" == "true" ]]; then
+            tar -czf "/tmp/${{ matrix.key }}.tar.gz" \
+              .next public next.config.ts package.json node_modules
+          elif [[ "${{ matrix.prisma }}" == "true" ]]; then
+            tar -czf "/tmp/${{ matrix.key }}.tar.gz" \
+              dist prisma prisma.config.ts package.json node_modules
+          else
+            tar -czf "/tmp/${{ matrix.key }}.tar.gz" \
+              dist package.json node_modules
+          fi
+
+          ls -lh "/tmp/${{ matrix.key }}.tar.gz"
+
+      - name: Upload artifact and deploy ${{ matrix.key }} on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_APP_ROOT: ${{ secrets.VPS_APP_ROOT || '/var/www/ecom' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+          SSH_OPTS="-i ~/.ssh/id_deploy -p $VPS_PORT -o StrictHostKeyChecking=yes"
+          SCP_OPTS="-i ~/.ssh/id_deploy -P $VPS_PORT -o StrictHostKeyChecking=yes"
+
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "mkdir -p /tmp/ecom-artifacts $VPS_APP_ROOT/scripts"
+
+          scp $SCP_OPTS \
+            infra/pm2/ecosystem.config.cjs \
+            "$VPS_USER@$VPS_HOST:$VPS_APP_ROOT/ecosystem.config.cjs"
+
+          scp $SCP_OPTS \
+            infra/scripts/deploy-artifact.sh \
+            "$VPS_USER@$VPS_HOST:$VPS_APP_ROOT/scripts/deploy-artifact.sh"
+
+          scp $SCP_OPTS \
+            "/tmp/${{ matrix.key }}.tar.gz" \
+            "$VPS_USER@$VPS_HOST:/tmp/ecom-artifacts/${{ matrix.key }}.tar.gz"
+
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" \
+            "chmod +x $VPS_APP_ROOT/scripts/deploy-artifact.sh && \
+             ECOM_APP_ROOT=$VPS_APP_ROOT $VPS_APP_ROOT/scripts/deploy-artifact.sh \
+               '${{ matrix.key }}' \
+               '${{ matrix.dir }}' \
+               '${{ matrix.pm2 }}' \
+               '${{ matrix.prisma }}' \
+               '/tmp/ecom-artifacts/${{ matrix.key }}.tar.gz'"

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import type { Session } from "next-auth";
 import { SessionProvider, signOut, useSession } from "next-auth/react";
 import { setClientAccessToken } from "@/lib/api";
 
@@ -22,11 +23,13 @@ function SessionTokenSync() {
 
 export function AppSessionProvider({
   children,
+  session,
 }: {
   children: React.ReactNode;
+  session: Session | null;
 }) {
   return (
-    <SessionProvider>
+    <SessionProvider session={session}>
       <SessionTokenSync />
       {children}
     </SessionProvider>

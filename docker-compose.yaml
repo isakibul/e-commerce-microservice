@@ -1,7 +1,7 @@
 services:
   postgres:
-    image: postgres:16
-    container_name: postgres
+    image: postgres:13
+    container_name: ecom-postgres
     restart: on-failure
     environment:
       POSTGRES_USER: postgres
@@ -19,16 +19,17 @@ services:
 
   mailhog:
     image: mailhog/mailhog
-    container_name: mailhog2
+    container_name: ecom-mailhog
     restart: on-failure
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "1026:1025"
+      - "8026:8025"
     volumes:
       - mailhog:/var/lib/mailhog
 
   redis-stack:
     image: redis/redis-stack:latest
+    container_name: ecom-redis-stack
     ports:
       - "6380:6379"
       - "8011:8001"
@@ -44,7 +45,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management
-    container_name: rabbitmq
+    container_name: ecom-rabbitmq
     restart: on-failure
     environment:
       RABBITMQ_DEFAULT_USER: guest

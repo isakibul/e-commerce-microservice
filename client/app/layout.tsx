@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Space_Grotesk } from "next/font/google";
+import { auth } from "@/auth";
 import { AppSessionProvider } from "@/components/app-session-provider";
 import { BagDrawer } from "@/components/bag-drawer";
 import { Footer } from "@/components/footer";
@@ -24,11 +25,13 @@ export const metadata: Metadata = {
     "Modern e-commerce storefront powered by standalone microservices and Express API Gateway.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
+
   return (
     <html
       lang="en"
@@ -36,7 +39,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ToastProvider>
-          <AppSessionProvider>
+          <AppSessionProvider session={session}>
             <CartProvider>
               <Navbar />
               <BagDrawer />

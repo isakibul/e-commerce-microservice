@@ -33,7 +33,7 @@ Local developer UIs:
 - **Storefront & Admin:** `http://localhost:3000`
 - **API Gateway:** `http://localhost:8081/api`
 - **RabbitMQ Management:** `http://localhost:15672` (`guest` / `guest`)
-- **MailHog:** `http://localhost:8025`
+- **MailHog:** `http://localhost:8026`
 - **RedisInsight:** `http://localhost:8011`
 - **MinIO Console:** `http://localhost:9101` (`minioadmin` / `minioadmin`)
 
