@@ -66,7 +66,7 @@ module.exports = {
       name: "ecom-client",
       cwd: `${BASE}/client`,
       script: "node_modules/.bin/next",
-      args: "start -H 127.0.0.1 -p 3000",
+      args: "start -H 127.0.0.1 -p 3002",
       max_memory_restart: "512M",
     },
   ],
